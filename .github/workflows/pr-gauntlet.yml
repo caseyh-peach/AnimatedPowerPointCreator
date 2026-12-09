@@ -3,7 +3,7 @@
 # Deployed per repo as .github/workflows/pr-gauntlet.yml by deploy-pr-gauntlet.ps1.
 # Three standardized jobs:
 #   guard    - AGENTS.md must exist (the reviewer's contract; enforced, never policy-hoped)
-#   review   - the direct-invoke reviewer (GPT-6.1 Sol · thinking-high) WITH round memory (D12):
+#   review   - the direct-invoke reviewer (GPT-6.2 Sol · thinking-high) WITH round memory (D12):
 #              prior rounds + the builder's FIXED/DISPOSED replies feed the prompt, so disposals
 #              stick and fixes get re-verified instead of re-litigated
 #   validate - optional, standardized: runs .github/validate.ps1 if the repo carries one
@@ -196,7 +196,7 @@ jobs:
               )) | .[] | "---\n[" + .user.login + " · " + .created_at + "]\n" + .body' "$RUNNER_TEMP/comments.json"
           } >> "$RUNNER_TEMP/prompt.md"
 
-      - name: Run the reviewer (GPT-6.1 Sol · thinking high)
+      - name: Run the reviewer (GPT-6.2 Sol · thinking high)
         id: codex
         uses: openai/codex-action@52fe01ec70a42f454c9d2ebd47598f9fd6893d56 # v1 proven by canary runs 31218281944/31218282039
         with:
@@ -205,7 +205,7 @@ jobs:
           permission-profile: ":read-only"
           safety-strategy: drop-sudo
           prompt-file: ${{ runner.temp }}/prompt.md
-          codex-args: '["-c","model=\"gpt-6.1-sol\"","-c","model_reasoning_effort=\"high\"","-c","model_supports_reasoning_summaries=true","-c","service_tier=\"default\""]'
+          codex-args: '["-c","model=\"gpt-6.2-sol\"","-c","model_reasoning_effort=\"high\"","-c","model_supports_reasoning_summaries=true","-c","service_tier=\"default\""]'
 
       - name: Post findings + verdict gate
         env:
@@ -238,7 +238,7 @@ jobs:
           # The marker records both reviewed head and merge result. A base-branch advance changes
           # refs/pull/N/merge without changing the PR head, so both identities gate freshness.
           MERGE_SHA=$(git rev-parse HEAD)
-          { echo "<!-- pr-gauntlet round sha:${{ needs.guard.outputs.head_sha }} merge:$MERGE_SHA -->"; echo '## Gauntlet review (GPT-6.1 Sol)'; echo; cat review.md; } > comment.md
+          { echo "<!-- pr-gauntlet round sha:${{ needs.guard.outputs.head_sha }} merge:$MERGE_SHA -->"; echo '## Gauntlet review (GPT-6.2 Sol)'; echo; cat review.md; } > comment.md
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
           # Anchor on the LAST verdict line - a body that merely quotes "VERDICT: PASS"
           # (e.g. reviewing these very docs) must not pass a FAIL round. A round with no
